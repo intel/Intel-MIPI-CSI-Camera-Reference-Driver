@@ -33,7 +33,7 @@ This document details the configuration settings for the ISX031 GMSL sensor, pro
 - [Stream Verification](#stream-verification)
   - [Environment Setup](#environment-setup)
   - [Stream with GStreamer icamerasrc](#stream-with-gstreamer-icamerasrc)
-    - [device-name Selection](#device-name-selection)
+    - [Device Name Selection](#device-name-selection)
     - [io-mode Selection](#io-mode-selection)
     - [Sensor Resolution Selection](#sensor-resolution-selection)
     - [Sensor Format Selection](#sensor-format-selection)
@@ -569,7 +569,12 @@ To compile ASL and load an SSDT overlay image, refer to [acpi/kernelspace.md](..
 ---
 ## Libcamhal Configuration File Setup (BIOS-Configured Systems)
 
+>**Note:** Only follow this section when using BIOS to configure the setup.
+
+---
 #### Libcamhal Config for IPU6EP
+
+> Pre-requisite: The BIOS is configured according to [BIOS configuration for IPU6EP](#bios-settings-for-ipu6ep)
 
 <details>
 <summary>1x GMSL sensor use case </summary>
@@ -597,6 +602,8 @@ Please use config from [VTG ipu6ep](https://github.com/intel/ipu6-camera-hal/tre
 
 ---
 #### Libcamhal Config for IPU6EPMTL
+
+> Pre-requisite: The BIOS is configured according to [BIOS configuration for IPU6EPMTL](#bios-settings-for-ipu6epmtl)
 
 <details>
 <summary>1x GMSL sensor use case </summary>
@@ -634,6 +641,8 @@ Please use config from [ipu6epmtl](../../config/isx031/ipu6epmtl).
 ---
 #### Libcamhal Config for IPU75XA
 
+> Pre-requisite: The BIOS is configured according to [BIOS configuration for IPU75XA](#bios-settings-for-ipu75xa)
+
 <details>
 <summary>1x GMSL sensor use case </summary>
 
@@ -660,6 +669,8 @@ Please use config from [VTG ipu75xa](https://github.com/intel/ipu7-camera-hal/tr
 
 ---
 #### Libcamhal Config for IPU8
+
+> Pre-requisite: The BIOS is configured according to [BIOS configuration for IPU8](#bios-settings-for-ipu8)
 
 <details>
 <summary>1x GMSL sensor use case </summary>
@@ -690,6 +701,8 @@ Please use config from [VTG ipu8](https://github.com/intel/ipu7-camera-hal/tree/
 
 For ASL-configured systems, refer to [acpi/userspace-gmsl.md](../acpi/userspace-gmsl.md#new-libcamhal-configuration-files) for the libcamhal configuration file setup.
 
+Install ipu-camera-hal based on the IPU version of your system. Follow [steps](../../README.md#intel-ipu-camera-software-stack) in README.md.
+
 <p align="right">(<a href="#sensor-verification">Go to Sensor Verification</a>)</p>
 
 ---
@@ -715,9 +728,16 @@ When using the ASL configuration, the output for a single camera should look lik
 
 | Format | Resolution | Frame Rate |
 |---|---|---|
-| UYVY8_1X16 | 1920x1536 | 60, 30 |
-|            | 1920x1080 | 60, 30 (default) |
-|            | 1280x720  | 30 |
+| UYVY8_1X16 | 1920x1536* | 60*, 30* |
+|            | 1920x1440 | 30 |
+|            | 1920x1080* | 60*, 30* |
+|            | 1280x960  | 30 |
+|            | 1280x720*  | 30* |
+
+> **Note:** `isx031-1` to `isx031-8` in icamerasrc `device-name`, only support the modes marked with an asterisk (*), depending on the installed configuration file.\
+`acpi-1` to `acpi-8` in icamerasrc `device-name`, all listed resolutions and frame rates are supported.
+
+The default configuration after a cold reboot is 1920x1536 at 30 fps.
 
 ---
 ## Stream Verification
@@ -747,37 +767,46 @@ Export the environment variables below:
     export logSink=terminal
     rm -rf ~/.cache/gstreamer-1.0
 
-For IPU6 only, configure the `isys_freq` value:
+For IPU6EP and IPU6EPMTL only, configure the `isys_freq` value:
 
     sudo bash -c 'echo "options intel-ipu6 isys_freq_override=475" >> /etc/modprobe.d/ipu.conf'
 
 ---
 ### Stream with GStreamer icamerasrc
 
-#### device-name Selection
+> For ASL-configured systems, configure the pipeline using `mc-setup.sh` and reuse these GStreamer commands by setting `device-name` to one of `acpi-1` through `acpi-8`. For details, refer to [acpi/userspace-gmsl.md](../acpi/userspace-gmsl.md#sample-command-for-2d-gmsl-yuv-sensor)
+
+> For BIOS-configured systems, use the `isx031-*` name for each camera’s link as mapped below, and choose a mode supported by the installed BIOS libcamhal profile.
+
+#### Device Name Selection
 
 | AIC Link | Supported Device-name | Command Pipeline |
 |:--------:|:---------------------:|------------------|
-| A        | isx031-1              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| B        | isx031-2              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| C        | isx031-3              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| D        | isx031-4              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| E        | isx031-5              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-5 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| F        | isx031-6              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-6 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| G        | isx031-7              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-7 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| H        | isx031-8              | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-8 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES0 0/A | acpi-1 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES0 1/B | acpi-2 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES0 2/C | acpi-3 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES0 3/D | acpi-4 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES1 0/E | acpi-5 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-5 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES1 1/F | acpi-6 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-6 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES1 2/G | acpi-7 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-7 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DES1 3/H | acpi-8 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-8 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+<br>
 
-> **Note:** Link ports E, F, G, and H apply only to the MAX96724 AIC.
+> **Note:**
+> 1. Refer to the icamerasrc `device-name` property for more sensor details.
+> 2. Use only the configurations supported in libcamhal profile (acpi.json/xml for ASL configuration or isx031-X.json/xml for BIOS configuration), see [Supported Configurations](#supported-configurations).
 
-> **Note:** Refer to the icamerasrc `device-name` property for more sensor details.
+> Each MAX9296 supports local links 0 and 1. With two MAX9296 deserializers, use A/B on `DES0` and E/F on `DES1`, which corresponds to [`acpi-1`, `acpi-2`, `acpi-5`, and `acpi-6`] for ASL configuration or [`isx031-1`, `isx031-2`, `isx031-3`, and `isx031-4`] for BIOS configuration.
+
+> Each MAX96724 supports local link 0 to 3, so use `acpi-1` to `acpi-8` for ASL configuration or `isx031-1` to `isx031-8` for BIOS configuration.
 
 ---
 #### io-mode Selection
 
 | IO Mode | Command Pipeline |
 |---|---|
-| MMAP | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=mmap ! 'video/x-raw,format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| DMA MODE | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| MMAP | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=mmap ! 'video/x-raw,format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| DMA MODE | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
 
 > **Note:** Refer to the icamerasrc `io-mode` property for more sensor details.
 
@@ -786,9 +815,16 @@ For IPU6 only, configure the `isys_freq` value:
 
 | Resolution | Command Pipeline |
 |---|---|
-| 1920x1536 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| 1920x1080 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1080' ! glimagesink sync=false |
-| 1280x720 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1280,height=720' ! glimagesink sync=false |
+| 1920x1536 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| 1920x1440 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1440' ! glimagesink sync=false |
+| 1920x1080 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1080' ! glimagesink sync=false |
+| 1280x960 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1280,height=960' ! glimagesink sync=false |
+| 1280x720 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1280,height=720' ! glimagesink sync=false |
+
+> Refer to [Supported Configurations](#supported-configurations) for more details.
+
+>**Note**: `isx031-1` to `isx031-8` in icamerasrc `device-name` only supports 1920x1536, 1920x1080 and 1280x720 resolutions. \
+`acpi-1` to `acpi-8` in icamerasrc `device-name` supports all the listed resolutions and frame rates.
 
 <p align="right">(<a href="#supported-configurations">Back to Supported Configurations</a>)</p>
 
@@ -797,7 +833,7 @@ For IPU6 only, configure the `isys_freq` value:
 
 | Format | Command Pipeline |
 |---|---|
-| UYVY | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| UYVY | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
 
 <p align="right">(<a href="#supported-configurations">Back to Supported Configurations</a>)</p>
 
@@ -806,27 +842,30 @@ For IPU6 only, configure the `isys_freq` value:
 
 | Number of Stream | Command Pipeline |
 |---|---|
-| x1 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| x2 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=2 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=2 scene-mode=normal device-name=isx031-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| x4 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=isx031-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=isx031-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=isx031-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| x6 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=isx031-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=isx031-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=isx031-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=isx031-5 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=isx031-6 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
-| x8 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-5 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-6 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-7 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=isx031-8 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| x1 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| x2 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=2 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=2 scene-mode=normal device-name=acpi-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| x4 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=acpi-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=acpi-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=4 scene-mode=normal device-name=acpi-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| x6 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=acpi-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=acpi-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=acpi-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=acpi-5 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=6 scene-mode=normal device-name=acpi-6 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+| x8 | gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-1 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-2 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-3 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-4 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-5 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-6 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-7 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false icamerasrc num-buffers=-1 num-vc=8 scene-mode=normal device-name=acpi-8 printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=UYVY,width=1920,height=1536' ! glimagesink sync=false |
+
+>**Note:**
+> command for x4 case above is for 4 cameras on single MAX96724 deserializer `DES0`. For 4 cameras distributed across two MAX9296 deserializers, use `acpi-1`,`acpi-2`,`acpi-5`,`acpi-6`.
 
 ---
 ## Streaming Result
 
-| Number of Stream | IO Mode  | FPS Result |ipu6ep|ipu6epmtl|ipu75xa|ipu8|
-|:----------------:|:--------:|:----------:|:----:|:-------:|:-----:|:--:|
-| x1               | MMAP     | 30         |✅|✅|✅|✅|
-| x2               | MMAP     | 30         |✅|✅|✅|✅|
-| x4               | MMAP     | 30         |✅|✅|✅|✅|
-| x6               | DMA MODE | 30         |❌|❌|✅|✅|
-| x8               | MMAP     | 30         |❌|✅|✅|✅|
-| x1               | DMA MODE | 30         |✅|✅|✅|✅|
-| x2               | DMA MODE | 30         |✅|✅|✅|✅|
-| x4               | DMA MODE | 30         |✅|✅|✅|✅|
-| x6               | DMA MODE | 30         |❌|❌|✅|✅|
-| x8               | DMA MODE | 30         |❌|✅|✅|✅|
+| Number of Streams | IO Mode  | ipu6ep|ipu6epmtl|ipu75xa|ipu8|
+|:----------------:|:--------:|:----:|:-------:|:-----:|:--:|
+| x1               | MMAP     |✅|✅|✅|✅|
+| x2               | MMAP     |✅|✅|✅|✅|
+| x4               | MMAP     |✅|✅|✅|✅|
+| x6               | MMAP     |❌|❌|✅|✅|
+| x8               | MMAP     |❌|✅|✅|✅|
+| x1               | DMA MODE |✅|✅|✅|✅|
+| x2               | DMA MODE |✅|✅|✅|✅|
+| x4               | DMA MODE |✅|✅|✅|✅|
+| x6               | DMA MODE |❌|❌|✅|✅|
+| x8               | DMA MODE |❌|✅|✅|✅|
 
 > **Note:** Ensure that the system supports the specified number of streams before testing.
 
