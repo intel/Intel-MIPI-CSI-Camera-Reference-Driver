@@ -20,6 +20,7 @@
  *   DES_I2C_BUS              - DES I2C bus path (e.g. "\\_SB.PC00.I2C1")
  *   DES_PATH                 - DES ACPI path string (e.g. "\\_SB.PC00.DES0")
  *   DES_REF                  - DES ACPI namespace reference (e.g. \_SB.PC00.DES0)
+ *   I2C_SPEED                - I2C bus speed across DES, SER and CAM (e.g. 100000 for 100kHz)
  *
  * Channel-level defines (set per CHxx, undef'd by the included _des_ch_common_*.asl):
  *   DESCH_LINK_NUM           - Channel/link number (0..1 for MAX9296A)
@@ -143,6 +144,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260520)
             #define DES_I2C_BUS "\\_SB.PC00.I2C0"
             #define DES_PATH "\\_SB.PC00.DES1"
             #define DES_REF \_SB.PC00.DES1
+            #define I2C_SPEED 100000
             #define LINK_FREQ 600000000
             #include "_des_common_max9296.asl"
 
@@ -225,6 +227,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260520)
             #undef DES_I2C_BUS
             #undef DES_PATH
             #undef DES_REF
+            #undef I2C_SPEED
             #undef LINK_FREQ
         }
     }
