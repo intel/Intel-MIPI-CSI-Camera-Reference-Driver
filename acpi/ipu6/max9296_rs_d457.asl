@@ -59,7 +59,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260513)
             #define DES_PATH "\\_SB.PC00.DES0"
             #define DES_REF \_SB.PC00.DES0
             #define I2C_SPEED 100000
-            #define LINK_FREQ 600000000
+            #define LINK_FREQ 950000000
             #include "_des_common_max9296.asl"
 
             // Channel 0 (RS D457)
@@ -165,7 +165,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260513)
             #define DES_PATH "\\_SB.PC00.DES1"
             #define DES_REF \_SB.PC00.DES1
             #define I2C_SPEED 100000
-            #define LINK_FREQ 600000000
+            #define LINK_FREQ 950000000
             #include "_des_common_max9296.asl"
 
             // Channel 0 (RS D457)
