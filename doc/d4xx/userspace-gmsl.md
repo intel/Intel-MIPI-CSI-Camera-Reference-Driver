@@ -634,7 +634,7 @@ For more details, please refer to icamerasrc device-name property for more detai
 
 >**IMPORTANT**: Depth and IR must be configured to the same resolution, otherwise streaming will fail. The FPS will be the same and will take the lower configured value.
 
-> MAX9296 does not support more than 2 streams per link yet. This will be implemented in the future.
+>**Note:** For MAX9296 (DPHY) and IPU6, this combination requires LINK_FREQ of 800 MHz in [max9296_rs_d457.asl](../../acpi/ipu6/max9296_rs_d457.asl).
 
 #### Command
 
@@ -647,8 +647,6 @@ For more details, please refer to icamerasrc device-name property for more detai
 
 <details>
 <summary> DEPTH + RGB + IMU from 1 D457 </summary>
-
-> MAX9296 does not support more than 2 streams per link yet. This will be implemented in the future.
 
 #### Command
 
@@ -663,8 +661,6 @@ For more details, please refer to icamerasrc device-name property for more detai
 <summary> DEPTH + RGB + IR + IMU from 1 D457 </summary>
 
 >**IMPORTANT**: Depth and IR must be configured to the same resolution, otherwise streaming will fail. The FPS will be the same and will take the lower configured value.
-
-> MAX9296 does not support more than 3 streams per link yet. This will be implemented in the future.
 
 #### Command
 
@@ -809,11 +805,11 @@ Sample Output as shown below
 ---
 ## Known Issue
 
-1. The RGB stream can only be started once if no Depth stream is configured and running. \
-    **Workaround**: To start the RGB stream repeatedly, reconfigure the pipeline with ../../script/acpi/mc-setup.sh and enable the Depth stream first. Then start and stop the Depth stream before starting any other stream.
+1. D457 may hit an unrecoverable I2C error (-121). Rebooting will not resolve the issue. \
+    **Workaround**: Specifying I2C_SPEED as 100000 in ASL prevents the I2C error. If the error ever occurs, the only way to recover is to power cycle the sensor.
 
-2. D457 may hit an unrecoverable I2C error (-121). Rebooting will not resolve the issue. \
-   **Workaround**: Specify I2C_SPEED as 100000 in ASL. Power Cycle the sensor to recover from the error.
+2. There are conflicting video nodes for IR and RGB streams, and for IMU and Depth streams. \
+    **Workaround**: Do not run streams with conflicting video nodes at the same time. For example, the Link 0 RGB stream and the Link 2 IR stream cannot run at the same time because they share the same video node. Please refer to [Video Node Reference](#stream-verification) for more details.
 
-3. There are conflicting video nodes for IR and RGB streams, and for IMU and Depth streams. \
-     **Workaround**: Do not run streams with conflicting video nodes at the same time. For example, the Link 0 RGB stream and the Link 2 IR stream cannot run at the same time because they share the same video node. Please refer to [Video Node Reference](#stream-verification) for more details.
+3. Starting Depth, RGB and IR streams concurrently from a single D457 sensor on a MAX9296 + IPU6 platform occasionally fails with the default LINK_FREQ (950 MHz). \
+    **Workaround**: Use LINK_FREQ of 800 MHz in [max9296_rs_d457.asl](../../acpi/ipu6/max9296_rs_d457.asl). Otherwise, start the streams one by one using separate GStreamer instances.
