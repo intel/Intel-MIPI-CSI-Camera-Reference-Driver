@@ -1,0 +1,192 @@
+From 96bcbe42789cd8d0398d65c6ac2f389e0bb3439a Mon Sep 17 00:00:00 2001
+From: x <x@x>
+Date: Fri, 13 Nov 2026 01:11:18 +0800
+Subject: [PATCH] media: ipu6: isys: select source pad from CSI-2 endpoint
+ fwnode
+
+isys_complete_ext_device_registration() links the first MEDIA_PAD_FL_SOURCE
+pad of the external sub-device to the IPU6 CSI-2 receiver.  This is only
+correct for sensors and single-output deserializers.  On a multi-PHY
+deserializer such as MAX96724 the first source pad is PHY0 (pad 4), while
+the endpoint actually wired to the IPU in firmware may be another PHY
+(e.g. DES_INTERNAL_PHY 6 -> PHY2 -> pad 6).
+
+With the wrong pad linked, the max_des route resolves to PHY0.
+MAX9296A is unaffected because its route PHY is also the
+enabled PHY.
+
+Signed-off-by: Khai Wen, Ng <khai.wen.ng@intel.com>
+---
+ .../drivers/media/pci/intel/ipu6/ipu6-isys.c  | 89 ++++++++++++++-----
+ .../drivers/media/pci/intel/ipu6/ipu6-isys.h  |  3 +
+ ipu6-drivers/include/media/ipu-acpi.h         |  4 +
+ 3 files changed, 76 insertions(+), 20 deletions(-)
+
+diff --git a/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.c b/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.c
+index 36f8086..41285e7 100644
+--- a/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.c
++++ b/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.c
+@@ -162,32 +162,69 @@ isys_complete_ext_device_registration(struct ipu6_isys *isys,
+ 				      struct ipu6_isys_csi2_config *csi2)
+ {
+ 	struct device *dev = &isys->adev->auxdev.dev;
+-	unsigned int i;
++	int source_pad;
+ 	int ret;
+
+-	for (i = 0; i < sd->entity.num_pads; i++) {
+-		if (sd->entity.pads[i].flags & MEDIA_PAD_FL_SOURCE)
+-			break;
+-	}
++	if (src_pad >= 0) {
++		source_pad = src_pad;
++	} else if (csi2->ep) {
++		struct v4l2_fwnode_endpoint vep_source = {
++			.bus_type = V4L2_MBUS_UNKNOWN
++		};
++		struct fwnode_handle *ep_source;
+
+-	if (i == sd->entity.num_pads) {
+-		dev_warn(dev, "no src pad in external entity\n");
+-		ret = -ENOENT;
+-		goto unregister_subdev;
+-	}
+-#if 0
+-	if (src_pad >= 0)
+-		i = (unsigned int)src_pad;
++		ep_source = fwnode_graph_get_remote_endpoint(csi2->ep);
++		if (!ep_source) {
++			dev_warn(dev, "no remote endpoint for subdev\n");
++			ret = -ENOENT;
++			goto unregister_subdev;
++		}
++
++		source_pad = media_entity_get_fwnode_pad(&sd->entity, ep_source,
++							 MEDIA_PAD_FL_SOURCE);
++
++		ret = v4l2_fwnode_endpoint_parse(ep_source, &vep_source);
++		fwnode_handle_put(ep_source);
++
++		if (source_pad < 0) {
++			dev_warn(dev, "no source pad in external entity\n");
++			ret = -ENOENT;
++			goto unregister_subdev;
++		}
++
++		dev_dbg(dev, "%s: CSI2 ep %pfw\n", __func__, csi2->ep);
++		dev_dbg(dev, "%s: source pad %d for subdev %s\n", __func__,
++			source_pad, sd->name);
++
++		if (ret)
++			goto unregister_subdev;
+
+-	if (sd->entity.pads[i].flags & MEDIA_PAD_FL_SOURCE) {
+-		dev_info(dev, "src pad %d\n", src_pad);
++		if (vep_source.bus_type != V4L2_MBUS_CSI2_DPHY) {
++			dev_err(dev, "unsupported bus type %d!\n",
++				vep_source.bus_type);
++			ret = -EINVAL;
++			goto unregister_subdev;
++		}
++
++		csi2->nlanes = vep_source.bus.mipi_csi2.num_data_lanes;
++		csi2->bus_type = vep_source.bus_type;
+ 	} else {
+-		dev_warn(dev, "src pad %d not for src\n", src_pad);
++		for (source_pad = 0; source_pad < sd->entity.num_pads;
++		     source_pad++) {
++			if (sd->entity.pads[source_pad].flags &
++			    MEDIA_PAD_FL_SOURCE)
++				break;
++		}
++	}
++
++	if (source_pad >= sd->entity.num_pads ||
++	    !(sd->entity.pads[source_pad].flags & MEDIA_PAD_FL_SOURCE)) {
++		dev_warn(dev, "invalid source pad %d\n", source_pad);
+ 		ret = -ENOENT;
+ 		goto unregister_subdev;
+ 	}
+-#endif
+-	ret = media_create_pad_link(&sd->entity, i,
++
++	ret = media_create_pad_link(&sd->entity, source_pad,
+ 				    &isys->csi2[csi2->port].asd.sd.entity,
+ 				    0, MEDIA_LNK_FL_ENABLED |
+ 				       MEDIA_LNK_FL_IMMUTABLE);
+@@ -1025,9 +1062,18 @@ static int isys_notifier_complete(struct v4l2_async_notifier *notifier)
+ 	return v4l2_device_register_subdev_nodes(&isys->v4l2_dev);
+ }
+
++static void isys_notifier_destroy(struct v4l2_async_connection *asc)
++{
++	struct sensor_async_sd *s_asd =
++		container_of(asc, struct sensor_async_sd, asc);
++
++	fwnode_handle_put(s_asd->csi2.ep);
++}
++
+ static const struct v4l2_async_notifier_operations isys_async_ops = {
+ 	.bound = isys_notifier_bound,
+ 	.complete = isys_notifier_complete,
++	.destroy = isys_notifier_destroy,
+ };
+
+ #define ISYS_MAX_PORTS 8
+@@ -1068,15 +1114,18 @@ static int isys_notifier_init(struct ipu6_isys *isys)
+
+ 		s_asd->csi2.port = vep.base.port;
+ 		s_asd->csi2.nlanes = vep.bus.mipi_csi2.num_data_lanes;
++		s_asd->csi2.bus_type = vep.bus_type;
++		/* Released in isys_notifier_destroy(). */
++		s_asd->csi2.ep = ep;
+
+ 		dev_dbg(dev, "remote endpoint port %d with %d lanes added\n",
+ 			s_asd->csi2.port, s_asd->csi2.nlanes);
+
+-		fwnode_handle_put(ep);
+-
+ 		continue;
+
+ err_parse:
+ 		fwnode_handle_put(ep);
++		isys->notifier.ops = &isys_async_ops;
++		v4l2_async_nf_cleanup(&isys->notifier);
+ 		return ret;
+ 	}
+diff --git a/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.h b/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.h
+index 4c7ba6e..20c4645 100644
+--- a/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.h
++++ b/ipu6-drivers/drivers/media/pci/intel/ipu6/ipu6-isys.h
+@@ -101,9 +101,12 @@ struct isys_iwake_watermark {
+ 	struct list_head video_list;
+ };
+
++/* Layout must match struct ipu_isys_csi2_config in <media/ipu-acpi.h>. */
+ struct ipu6_isys_csi2_config {
+ 	u32 nlanes;
+ 	u32 port;
++	enum v4l2_mbus_type bus_type;
++	struct fwnode_handle *ep;
+ };
+
+ struct sensor_async_sd {
+diff --git a/ipu6-drivers/include/media/ipu-acpi.h b/ipu6-drivers/include/media/ipu-acpi.h
+index 11eeeac..f421feb 100644
+--- a/ipu6-drivers/include/media/ipu-acpi.h
++++ b/ipu6-drivers/include/media/ipu-acpi.h
+@@ -26,10 +26,14 @@
+
+ #include <media/v4l2-mediabus.h>
+
++struct fwnode_handle;
++
++/* Layout must match struct ipu6_isys_csi2_config in ipu6-isys.h. */
+ struct ipu_isys_csi2_config {
+ 	unsigned int nlanes;
+ 	unsigned int port;
+ 	enum v4l2_mbus_type bus_type;
++	struct fwnode_handle *ep;
+ };
+
+ struct ipu_isys_subdev_i2c_info {
