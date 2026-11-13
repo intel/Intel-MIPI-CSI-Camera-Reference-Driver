@@ -173,6 +173,14 @@ To unload an SSDT overlay image, refer to [Unload SSDT initramfs](../acpi/kernel
 
 </details>
 
+<details>
+<summary> MAX96724 DPHY + 8x D3 AR0234 GMSL sensors use case </summary>
+<p align="left">(<a href="#max96724-aic-d-phy-rev-b-connection">Back to Hardware Setup</a>)</p>
+
+>**ASL:** [max96724_dphy_d3_ar0234.asl](../../acpi/ipu6/max96724_dphy_d3_ar0234.asl)
+
+</details>
+
 ### ASL Configuration for IPU75XA
 
 <details>
@@ -211,10 +219,16 @@ Please use recommended config from [ipu6epmtl](../../config/ar0234/ipu6epmtl).
 ---
 ## Libcamhal Configuration File Setup (ASL Configured Systems)
 
+For ASL-configured systems, refer to [acpi/userspace-gmsl.md](../acpi/userspace-gmsl.md#new-libcamhal-configuration-files) for the libcamhal configuration file setup.
+
+Install ipu-camera-hal based on the IPU version of your system. Follow [steps](../../README.md#intel-ipu-camera-software-stack) in README.md.
+
+If the configuration files from above steps are not sufficient, consider to fallback to below steps.
+
 #### Libcamhal Config for IPU6EPMTL
 
 <details>
-<summary>4x GMSL sensors use case </summary>
+<summary>8x GMSL sensors use case </summary>
 
 Please use config from [ipu6epmtl](../../config/ar0234/ipu6epmtl).
 
@@ -299,6 +313,18 @@ For more details on verification setup guide, please refer to [construct-pipelin
 
 ### Environment Setup
 
+For IPU6 only, configure the `isys_freq` value:
+
+    sudo bash -c 'echo "options intel-ipu6 isys_freq_override=475" >> /etc/modprobe.d/ipu.conf'
+
+For IPU6 + 8X AR0234 on MAX96724 DPHY only, configure the `psys_freq` value:
+
+    sudo bash -c 'echo "options intel-ipu6 psys_freq_override=575" >> /etc/modprobe.d/ipu.conf'
+
+Reboot the system to apply the module options, and export the environment variables below before streaming.
+
+> With default PSYS frequency, Streaming 8x AR0234 concurrently will observe low frame rate on all streams.
+
 Export the environment variables below:
 
     unset XDG_RUNTIME_DIR
@@ -312,10 +338,6 @@ Export the environment variables below:
     export LD_LIBRARY_PATH=/usr/local/lib/pkgconfig:/usr/local/lib:/usr/lib64:/usr/lib:/usr/lib/x86_64-linux-gnu
     export logSink=terminal
     rm -rf ~/.cache/gstreamer-1.0
-
-For IPU6 only, configure the `isys_freq` value:
-
-    sudo bash -c 'echo "options intel-ipu6 isys_freq_override=475" >> /etc/modprobe.d/ipu.conf'
 
 ### Stream with GStreamer icamerasrc
 
@@ -339,6 +361,8 @@ For IPU6 only, configure the `isys_freq` value:
 > **Note:** Link ports E, F, G, and H apply only to the MAX96724 AIC.
 
 > **Note**: Refer to icamerasrc device-name property for more sensor details.
+
+> **Note**: On MAX9296, use `ar0234_acpi-1|2` for `LINK A|B (DES0 LINK A|B)`, `ar0234_acpi-5|6` for `LINK E|F (DES1 LINK A|B)`.
 
 #### Frame Buffer Memory Type (IO Mode) Selection
 
@@ -390,6 +414,8 @@ Open a terminal window and run the command below, replacing the sensor number as
 > **Note**: Known VC limitation (max vc=5) for multi-stream. \
 For example, to enable 8 streams, user can launch 2 terminals, with each terminal running x4 streams.
 
+> **Note**: On MAX9296, use `ar0234_acpi-1|2` for `LINK A|B (DES0 LINK A|B)`, `ar0234_acpi-5|6` for `LINK E|F (DES1 LINK A|B)`.
+
 ---
 ## Streaming Result
 
@@ -400,18 +426,20 @@ For example, to enable 8 streams, user can launch 2 terminals, with each termina
 | x1               | USERPTR  | 30         |❌|✅|✅|✅|
 | x2               | USERPTR  | 30         |❌|✅|✅|✅|
 | x4               | USERPTR  | 30         |❌|✅|✅|✅|
-| x8               | USERPTR  | 30         |❌|❌|✅|❌|
+| x8               | USERPTR  | 30         |❌|✅|✅|❌|
 | x1               | DMA MODE | 30         |❌|✅|✅|✅|
 | x2               | DMA MODE | 30         |❌|✅|✅|✅|
 | x4               | DMA MODE | 30         |❌|✅|✅|✅|
-| x8               | DMA MODE | 30         |❌|❌|✅|❌|
+| x8               | DMA MODE | 30         |❌|✅|✅|❌|
 
+---
 ### Highest Bandwidth Configuration
 
 The highest-bandwidth configurations tested are listed below.
 
   1. CPHY 2-lane per MIPI Port
      - 8x 1280x960 @ 30fps (default)
-
+  2. DPHY 4-lane per MIPI Port
+     - 8x 1280x960 @ 30fps (default)
 ---
 [↑ Back to Top](#description)
