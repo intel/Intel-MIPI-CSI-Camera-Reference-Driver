@@ -5,7 +5,6 @@ This document details the configuration settings for the AR0234 MIPI CSI-2 senso
 ## Table of Contents
 
 - [ACPI Setup - BIOS Configuration](#acpi-setup---bios-configuration)
-  - [Sensor ACPI HID](#sensor-acpi-hid)
   - [BIOS Settings for IPU6EPMTL](#bios-settings-for-ipu6epmtl)
   - [BIOS Settings for IPU75XA](#bios-settings-for-ipu75xa)
   - [BIOS Settings for IPU8](#bios-settings-for-ipu8)
@@ -26,7 +25,7 @@ This document details the configuration settings for the AR0234 MIPI CSI-2 senso
   - [Stream with GStreamer icamerasrc](#stream-with-gstreamer-icamerasrc)
     - [Device Name Selection](#device-name-selection)
     - [Frame Buffer Memory Type (IO Mode) Selection](#frame-buffer-memory-type-io-mode-selection)
-    - [Sensor Resolution Selection](#sensor-resolution-selection)
+    - [Sensor Resolution and FPS Selection](#sensor-resolution-and-fps-selection)
     - [Sensor Format Selection](#sensor-format-selection)
     - [Multi-Stream Selection](#multi-stream-selection)
 - [Streaming Result](#streaming-result)
@@ -35,22 +34,15 @@ This document details the configuration settings for the AR0234 MIPI CSI-2 senso
 ---
 ## ACPI Setup - BIOS Configuration
 
+> [!IMPORTANT]
+> Turn on the BIOS setting to use the BIOS method.
+
 Using the BIOS configuration exercises the [ipu-acpi](../../drivers/media/platform/intel/) and [max9x](../../drivers/media/i2c/max9x/) drivers.
-
-### Sensor ACPI HID
-
-Use the sensor ACPI HID in the **Custom HID** field.
-
-| Vendor          | Sensor ACPI HID |
-|-----------------|:---------------:|
-| D3 Embedded     | INTC10C0        |
 
 ### BIOS Settings for IPU6EPMTL
 
 <details>
 <summary>2x AR0234</summary>
-
-> **Note:** No External Clock required.
 
 >**BIOS Camera Option 1 Path:**\
  `Intel Advanced Menu`->`System Agent (SA) Configuration`->`MIPI Camera Configuration` -> `Control Logic 1` -> **Enabled**
@@ -111,8 +103,6 @@ Use the sensor ACPI HID in the **Custom HID** field.
 
 <details>
 <summary>2x AR0234</summary>
-
-> **Note:** No External Clock required.
 
 >**BIOS Camera Option 1 Path:**\
  `Intel Advanced Menu`->`System Agent (SA) Configuration`->`MIPI Camera Configuration` -> `Control Logic 1` -> **Enabled**
@@ -179,8 +169,6 @@ Use the sensor ACPI HID in the **Custom HID** field.
 
 <details>
 <summary>2x AR0234</summary>
-
-> **Note:** No External Clock required.
 
 >**BIOS Camera Option 1 Path:**\
  `Intel Advanced Menu`->`System Agent (SA) Configuration`->`MIPI Camera Configuration` -> `Control Logic 1` -> **Enabled**
@@ -279,39 +267,21 @@ To unload an SSDT overlay image, refer to [Unload SSDT initramfs](../acpi/kernel
 ---
 ## Libcamhal Configuration File Setup
 
+Prerequisite: Clear the cached GStreamer plugin registry to rescan new environment below.
+
+    rm -f /root/.cache/gstreamer-1.0/registry.*.bin
+
 ### Libcamhal Config for IPU6EPMTL
 
-<details>
-<summary>2x MIPI sensors use case </summary>
-
-Please use recommended config from [ipu6epmtl](../../config/ar0234/ipu6epmtl).
-
-    sudo cp -r ../../config/ar0234/ipu6epmtl /etc/camera
-    sudo sed -i '/availableSensors/c\        <availableSensors value="ar0234-a-0,ar0234-b-4"/>' /etc/camera/ipu6epmtl/libcamhal_profile.xml
-
-</details>
+    export CAMERA_CFG_PATH=<repo_path>/drivers.camera.scaling.sensor/config/ar0234/ipu6epmtl/
 
 ### Libcamhal Config for IPU75XA
 
-<details>
-<summary>2x MIPI sensors use case </summary>
-
-Please use recommended config from [ipu75xa](../../config/ar0234/ipu75xa).
-
-    sudo cp -r ../../config/ar0234/ipu75xa /etc/camera
-
-</details>
+    export CAMERA_CFG_PATH=<repo_path>/drivers.camera.scaling.sensor/config/ar0234/ipu75xa/
 
 ### Libcamhal Config for IPU8
 
-<details>
-<summary>2x MIPI sensors use case </summary>
-
-Please use recommended config from [ipu8](../../config/ar0234/ipu8).
-
-    sudo cp -r ../../config/ar0234/ipu8 /etc/camera
-
-</details>
+    export CAMERA_CFG_PATH=<repo_path>/drivers.camera.scaling.sensor/config/ar0234/ipu8/
 
 ---
 ## Libcamhal Tuning File Setup
@@ -328,8 +298,8 @@ RAW sensor required respective tuning configuration files below for streaming:
 3. Copy the files into target system:
 
     ```
-    sudo cp AR0234_TGL_10bits.aiqb /etc/camera/ipu6epmtl
-    sudo cp graph_settings_ar0234.xml /etc/camera/ipu6epmtl/gcss
+    sudo cp AR0234_TGL_10bits.aiqb <repo_path>/drivers.camera.scaling.sensor/config/ar0234/ipu6epmtl/
+    sudo cp graph_settings_ar0234.xml <repo_path>/drivers.camera.scaling.sensor/config/ar0234/ipu6epmtl/gcss
     ```
 
 ### Libcamhal Tuning for IPU75XA
@@ -381,44 +351,55 @@ For IPU6 only, configure the `isys_freq` value:
 
 ### Stream with GStreamer icamerasrc
 
-> **Note:** PSYS library requires superuser access, please login as root to run the sample commands given below.
+> [!IMPORTANT]
+> The sample pipelines below default to the IPU75XA/IPU8 resolution and FPS (`width=1920,height=1200,framerate=60/1`). IPU6EPMTL only supports AR0234 at 1280x960 @ 30 FPS, so replace that segment with `width=1280,height=960,framerate=30/1` in every command when targeting IPU6EPMTL.
+
+> [!NOTE]
+> PSYS library requires superuser access, please login as root to run the sample commands given below.
 
 #### Device Name Selection
 
 | MIPI Port | Supported Device-name | Command Pipeline |
 |---|---|---|
-| CRD1 | ar0234-a | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false |
-| CRD2 | ar0234-b | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-b printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false |
+| A/CRD1 | ar0234-a | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false |
+| B/CRD2 | ar0234-b | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-b printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false |
 
-> **Note**: Refer to icamerasrc device-name property for more sensor details.
+> [!NOTE]
+> Refer to icamerasrc device-name property for more sensor details.
 
 #### Frame Buffer Memory Type (IO Mode) Selection
 
 | IO Mode | Command Pipeline |
 |---|---|
-| USERPTR | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=userptr ! 'video/x-raw,format=NV12,width=1280,height=960' ! glimagesink sync=false |
-| DMA MODE | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false |
+| USERPTR | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=userptr ! 'video/x-raw,format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false |
+| DMA MODE | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false |
 
-> **Note**: Refer to icamerasrc io-mode property for more sensor details.
+#### Sensor Resolution and FPS Selection
 
-#### Sensor Resolution Selection
+| Description | Resolution | FPS |
+|---|---|---|
+| 1200p(8:5)  | 1920x1200 | 60 (default), 30 |
+| 1080p(16:9) | 1920x1080 | 60, 30 |
+| 960p(4:3)   | 1280x960  | 60, 30 |
+| 720p(16:9)  | 1280x720  | 60, 30 |
+| 480p(4:3)   | 640x480   | 60, 30 |
 
-| Resolution | Command Pipeline |
-|---|---|
-| 1280x960 | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false |
+Substitute `<WIDTH>`, `<HEIGHT>`, and `<FPS>` in the pipeline below with any combination from the table above.
+
+    gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=<WIDTH>,height=<HEIGHT>,framerate=<FPS>/1' ! glimagesink sync=false
 
 #### Sensor Format Selection
 
 | Format | Command Pipeline |
 |---|---|
-| NV12 | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false |
+| NV12 | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false |
 
 #### Multi-Stream Selection
 
 | Number of Streams | Command Pipeline |
 |---|---|
-| x1 | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false |
-| x2 | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-b printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1280,height=960' ! glimagesink sync=false |
+| x1 | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false |
+| x2 | gst-launch-1.0 icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-a printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false icamerasrc num-buffers=-1 scene-mode=normal device-name=ar0234-b printfps=true io-mode=dma_mode ! 'video/x-raw(memory:DMABuf),drm-format=NV12,width=1920,height=1200,framerate=60/1' ! glimagesink sync=false |
 
 ---
 ## Streaming Result
@@ -435,7 +416,7 @@ For IPU6 only, configure the `isys_freq` value:
 The highest-bandwidth configurations tested are listed below.
 
   1. CPHY 2-lane per MIPI Port
-     - 2x 1280x960 @ 30fps (default)
+     - 2x 1920x1200 @ 60fps
 
 ---
 [↑ Back to Top](#description)
