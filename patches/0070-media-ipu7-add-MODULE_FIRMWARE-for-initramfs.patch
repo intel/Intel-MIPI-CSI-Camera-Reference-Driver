@@ -1,0 +1,37 @@
+From 4b62fd6fb41f0cdb61b02e70b070554a1db4f8d7 Mon Sep 17 00:00:00 2001
+From: "Khai Wen, Ng" <khai.wen.ng@intel.com>
+Date: Tue, 17 Nov 2026 09:25:43 +0800
+Subject: [PATCH] media: ipu7: add MODULE_FIRMWARE to include firmware in
+ initramfs
+
+Without MODULE_FIRMWARE, if there is background
+update-initramfs, IPU7 drivers might be copied into
+initramfs, but IPU firmware are not.
+
+During probe time, modules in initramfs are loaded and
+probe before root filesystem are mounted, causing IPU
+firmware to be not found and probe returned fail.
+
+With MODULE_FIRMWARE, if module and firmware are present,
+update-initramfs will copy module and firmware into
+initramfs, so that during probe time, module in initramfs
+can find firmware and probe successfully.
+
+Signed-off-by: Khai Wen, Ng <khai.wen.ng@intel.com>
+---
+ ipu7-drivers/drivers/media/pci/intel/ipu7/ipu7.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/ipu7-drivers/drivers/media/pci/intel/ipu7/ipu7.c b/ipu7-drivers/drivers/media/pci/intel/ipu7/ipu7.c
+index 18aebd0..a928a27 100644
+--- a/ipu7-drivers/drivers/media/pci/intel/ipu7/ipu7.c
++++ b/ipu7-drivers/drivers/media/pci/intel/ipu7/ipu7.c
+@@ -2886,3 +2886,6 @@ MODULE_AUTHOR("Qingwu Zhang <qingwu.zhang@intel.com>");
+ MODULE_AUTHOR("Intel");
+ MODULE_LICENSE("GPL");
+ MODULE_DESCRIPTION("Intel ipu7 pci driver");
++MODULE_FIRMWARE(IPU7_FIRMWARE_NAME);
++MODULE_FIRMWARE(IPU7P5_FIRMWARE_NAME);
++MODULE_FIRMWARE(IPU8_FIRMWARE_NAME);
+--
+2.43.0
