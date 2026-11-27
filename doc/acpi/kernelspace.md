@@ -237,7 +237,9 @@ Make sure the below ASL source files are at least a **subset** of your current h
 <summary> IPU6EPMTL </summary>
 
 - [ISX031 MIPI YUV](../../acpi/ipu6/mipi_isx031.asl)
+- [OV13B10 MIPI RAW](../../acpi/ipu6/mipi_ov13b10.asl)
 - [AR0234 GMSL RAW on MAX9296](../../acpi/ipu6/max9296_d3_ar0234.asl)
+- [AR0234 GMSL RAW on MAX96724 DPHY](../../acpi/ipu6/max96724_dphy_d3_ar0234.asl)
 - [ISX031 GMSL YUV on MAX9296](../../acpi/ipu6/max9296_d3_isx031.asl)
 - [ISX031 GMSL YUV on MAX96724 DPHY](../../acpi/ipu6/max96724_dphy_d3_isx031.asl)
 - [D457 GMSL 3D on MAX9296](../../acpi/ipu6/max9296_rs_d457.asl)
@@ -253,6 +255,7 @@ Make sure the below ASL source files are at least a **subset** of your current h
 <summary> IPU75XA </summary>
 
 - [ISX031 MIPI YUV](../../acpi/ipu7/mipi_isx031.asl)
+- [OV13B10 MIPI RAW](../../acpi/ipu7/mipi_ov13b10.asl)
 - [AR0234 GMSL RAW on MAX96724](../../acpi/ipu7/max96724_d3_ar0234.asl)
 - [ISX031 GMSL YUV on MAX96724](../../acpi/ipu7/max96724_d3_isx031.asl)
 - [ISX031 GMSL YUV on MAX96724 DPHY](../../acpi/ipu7/max96724_dphy_d3_isx031.asl)
@@ -271,6 +274,7 @@ Make sure the below ASL source files are at least a **subset** of your current h
 <summary> IPU8 </summary>
 
 - [ISX031 MIPI YUV](../../acpi/ipu8/mipi_isx031.asl)
+- [OV13B10 MIPI RAW](../../acpi/ipu8/mipi_ov13b10.asl)
 - [AR0234 GMSL RAW on MAX96724](../../acpi/ipu8/max96724_d3_ar0234.asl)
 - [ISX031 GMSL YUV on MAX96724](../../acpi/ipu8/max96724_d3_isx031.asl)
 - [ISX031 GMSL YUV on MAX96724 DPHY](../../acpi/ipu8/max96724_dphy_d3_isx031.asl)
