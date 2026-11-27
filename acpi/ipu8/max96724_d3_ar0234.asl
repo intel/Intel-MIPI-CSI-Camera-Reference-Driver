@@ -54,6 +54,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260820)
             #define DES_I2C_BUS "\\_SB.PC00.I2C1"
             #define DES_PATH "\\_SB.PC00.DES0"
             #define DES_REF \_SB.PC00.DES0
+            #define LINK_FREQ 900000000
             #include "_des_common_max96724.asl"
 
             // Channel-level defines for Channel 0
@@ -165,6 +166,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260820)
             #undef DES_I2C_BUS
             #undef DES_PATH
             #undef DES_REF
+            #undef LINK_FREQ
         }
 
         Device (DES1)
@@ -183,6 +185,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260820)
             #define DES_I2C_BUS "\\_SB.PC00.I2C0"
             #define DES_PATH "\\_SB.PC00.DES1"
             #define DES_REF \_SB.PC00.DES1
+            #define LINK_FREQ 900000000
             #include "_des_common_max96724.asl"
 
             // Channel-level defines for Channel 0
@@ -294,6 +297,7 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260820)
             #undef DES_I2C_BUS
             #undef DES_PATH
             #undef DES_REF
+            #undef LINK_FREQ
         }
     }
 }
