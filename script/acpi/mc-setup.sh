@@ -742,6 +742,9 @@ print_topology() {
 # Sample MIPI x GMSL Use Case
 #     mc-setup.sh des=0,link=0 mipi=1,res=1920x1536,fps=60
 #
+# An arg with no des=/link=/mipi= selector applies to every discovered camera:
+#     mc-setup.sh res=1280x960
+#
 # Capture-node layout (per DES):
 #     csi2_pad = STREAM_CAPTURE_BASE[s] +
 #                 ((l + STREAM_LINK_ROTATION[s]) % CSI2_NODE_BANK_SIZE)
@@ -1088,7 +1091,24 @@ if [ "$#" -eq 0 ]; then
         done
     done
 else
+    # An arg with no des=/link=/mipi= selector applies to every discovered
+    declare -a expanded_args=()
     for arg in "$@"; do
+        if [[ $arg != *'des='* && $arg != *'link='* && $arg != *'mipi='* ]]; then
+            for g in "${GROUP_IDS[@]}"; do
+                for l in ${LINKS_OF[$g]}; do
+                    if [ "$g" = "$MIPI_GROUP" ]; then
+                        expanded_args+=("mipi=${l},${arg}")
+                    else
+                        expanded_args+=("des=${g},link=${l},${arg}")
+                    fi
+                done
+            done
+        else
+            expanded_args+=("$arg")
+        fi
+    done
+    for arg in "${expanded_args[@]}"; do
         des=""; link=""; streams=""; res=""; format=""; fps=""; mipi_sel=""
         declare -A arg_stream_res=()
         declare -A arg_stream_format=()
