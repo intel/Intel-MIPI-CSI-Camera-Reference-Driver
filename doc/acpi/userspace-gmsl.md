@@ -682,10 +682,6 @@ v4l2src does not support DMABuf which might hit some performance issue.
 >**Pro:** \
 icamerasrc supports DMABuf which offers better performance.
 
->**Con:**
->1. IPU75XA and IPU8 depend on [ipu7-camera-hal PR64](https://github.com/intel/ipu7-camera-hal/pull/64)
->2. IPU6EPMTL depends on [ipu6-camera-hal PR188](https://github.com/intel/ipu6-camera-hal/pull/188)
-
 Export environment variables below
 
     unset XDG_RUNTIME_DIR

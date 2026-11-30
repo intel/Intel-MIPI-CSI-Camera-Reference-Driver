@@ -193,9 +193,9 @@ Build and install these software dependencies in your target system:
 | IPU Version       | ipu-camera-bins                          | ipu-camera-hal                           | icamerasrc                               |
 |-------------------|------------------------------------------|------------------------------------------|------------------------------------------|
 | IPU6EP            | d9421fef539f24fc80c27002d5da753e193b0670 | 5aa9a3bd3d5582667915d93b0128a02953adbbbc | 7517af78f49a18dde6de86042055aa14ebe6d184 |
-| IPU6EPMTL         | ef5b577a5cb585f5cd5986b8e8002619484a6c0f | 34840b1aeb47aa42482e8857142f7484e245589c | 7517af78f49a18dde6de86042055aa14ebe6d184 |
-| IPU75XA           | 0525cdfb501b56dcffbacd4e46a13c63ab0f2866 | a78ca0eee0adacc92914176099910966ec84561c | 7517af78f49a18dde6de86042055aa14ebe6d184 |
-| IPU8              | 0525cdfb501b56dcffbacd4e46a13c63ab0f2866 | a78ca0eee0adacc92914176099910966ec84561c | 7517af78f49a18dde6de86042055aa14ebe6d184 |
+| IPU6EPMTL         | ef5b577a5cb585f5cd5986b8e8002619484a6c0f | 8f1065af96fd7aaf7096116222fe243b66d6f236 | 7517af78f49a18dde6de86042055aa14ebe6d184 |
+| IPU75XA           | c538fdcb224ab877f155726fcf4bcba6580c9d94 | 2f8acf2d519fe9d35e6a5e0942d163a5e5f973ec | 7517af78f49a18dde6de86042055aa14ebe6d184 |
+| IPU8              | c538fdcb224ab877f155726fcf4bcba6580c9d94 | 2f8acf2d519fe9d35e6a5e0942d163a5e5f973ec | 7517af78f49a18dde6de86042055aa14ebe6d184 |
 
 > **Note:** \
 > The following instructions are for rebuilding ipu-camera-hal, which is a prerequisite to stream ASL-enabled sensors using GStreamer and icamerasrc.
@@ -205,8 +205,7 @@ For IPU6EPMTL, please build using the steps below. For more details, refer to [i
     git clone https://github.com/intel/ipu6-camera-hal.git
     cd ipu6-camera-hal
     mkdir build && cd build
-    git fetch origin pull/188/head:pr-188
-    git checkout 34840b1aeb47aa42482e8857142f7484e245589c
+    git checkout 8f1065af96fd7aaf7096116222fe243b66d6f236
     cmake -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib \
@@ -223,8 +222,7 @@ For IPU75XA and IPU8, please build using the steps below. For more details, refe
     git clone https://github.com/intel/ipu7-camera-hal.git
     cd ipu7-camera-hal
     mkdir build && cd build
-    git fetch origin pull/83/head:pr-83
-    git checkout a78ca0eee0adacc92914176099910966ec84561c
+    git checkout 2f8acf2d519fe9d35e6a5e0942d163a5e5f973ec
     cmake -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib \
