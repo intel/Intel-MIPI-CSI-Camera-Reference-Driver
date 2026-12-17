@@ -98,6 +98,7 @@ declare -A SENSOR_PREFIX=(
 # ---- Direct MIPI sensor HIDs (no GMSL deserializer) ------------------------
 declare -A MIPI_SENSOR_HID=(
     [INTC113C]=isx031
+    [INTC10C0]=ar0234
     [OVTI13B1]=ov13b10
 )
 
