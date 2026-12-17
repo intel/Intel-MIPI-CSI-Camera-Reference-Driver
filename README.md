@@ -193,9 +193,55 @@ Build and install these software dependencies in your target system:
 | IPU Version       | ipu-camera-bins                          | ipu-camera-hal                           | icamerasrc                               |
 |-------------------|------------------------------------------|------------------------------------------|------------------------------------------|
 | IPU6EP            | d9421fef539f24fc80c27002d5da753e193b0670 | 5aa9a3bd3d5582667915d93b0128a02953adbbbc | 7517af78f49a18dde6de86042055aa14ebe6d184 |
-| IPU6EPMTL         | ef5b577a5cb585f5cd5986b8e8002619484a6c0f | 8f1065af96fd7aaf7096116222fe243b66d6f236 | 7517af78f49a18dde6de86042055aa14ebe6d184 |
-| IPU75XA           | c538fdcb224ab877f155726fcf4bcba6580c9d94 | 2f8acf2d519fe9d35e6a5e0942d163a5e5f973ec | 7517af78f49a18dde6de86042055aa14ebe6d184 |
-| IPU8              | c538fdcb224ab877f155726fcf4bcba6580c9d94 | 2f8acf2d519fe9d35e6a5e0942d163a5e5f973ec | 7517af78f49a18dde6de86042055aa14ebe6d184 |
+| IPU6EPMTL         | 79ee6a986abe9800bda56bfc2323be7f350c058f | 8f1065af96fd7aaf7096116222fe243b66d6f236 | 7517af78f49a18dde6de86042055aa14ebe6d184 |
+| IPU75XA           | ccbd644041557808badf39a783a8347ee1b51928 | 34d2568d1ba6f194a4936dce4b1bc46734c295cd | 7517af78f49a18dde6de86042055aa14ebe6d184 |
+| IPU8              | ccbd644041557808badf39a783a8347ee1b51928 | 34d2568d1ba6f194a4936dce4b1bc46734c295cd | 7517af78f49a18dde6de86042055aa14ebe6d184 |
+
+> **Note:** \
+> The following instructions are for deploying `ipu-camera-bins`, a prerequisite for building `ipu-camera-hal`. Ubuntu 24.04 and Ubuntu 26.04 use binaries from different directories. Run below commands with root access.
+
+For IPU6EPMTL, please deploy using steps below. For more details, refer to [ipu6-camera-bins](https://github.com/intel/ipu6-camera-bins).
+
+    git clone https://github.com/intel/ipu6-camera-bins.git
+    cd ipu6-camera-bins
+    git fetch origin pull/114/head:pr-114
+    git checkout 79ee6a986abe9800bda56bfc2323be7f350c058f
+    cd ..
+    mkdir -p /lib/firmware/intel/ipu
+    cp -r ipu6-camera-bins/lib/firmware/intel/ipu/*.bin /lib/firmware/intel/ipu/
+    mkdir -p /usr/include /usr/lib/pkgconfig
+    cp -r ipu6-camera-bins/include/* /usr/include/
+    cp -r ipu6-camera-bins/lib/pkgconfig/* /usr/lib/pkgconfig/
+
+For Ubuntu 24.04:
+
+    cp -P ipu6-camera-bins/lib/lib_ubuntu24/lib*.so* ipu6-camera-bins/lib/lib_ubuntu24/lib*.a /usr/lib/
+
+For Ubuntu 26.04:
+
+    cp -P ipu6-camera-bins/lib/lib*.so* ipu6-camera-bins/lib/lib*.a /usr/lib/
+
+For IPU75XA and IPU8, please deploy using steps below. For more details, refer to [ipu7-camera-bins](https://github.com/intel/ipu7-camera-bins).
+
+    git clone https://github.com/intel/ipu7-camera-bins.git
+    cd ipu7-camera-bins
+    git fetch origin pull/34/head:pr-34
+    git checkout ccbd644041557808badf39a783a8347ee1b51928
+    cd ..
+    mkdir -p /lib/firmware/intel/ipu
+    cp -r ipu7-camera-bins/lib/firmware/intel/ipu/*.bin /lib/firmware/intel/ipu/
+    mkdir -p /usr/include/ipu7 /usr/lib/pkgconfig
+    cp -r ipu7-camera-bins/include/ipu* /usr/include/
+    cp -r ipu7-camera-bins/lib/pkgconfig/* /usr/lib/pkgconfig/
+
+For Ubuntu 24.04:
+
+    cp -P ipu7-camera-bins/lib/ubuntu24.04_so/lib* /usr/lib/
+    cp -r ipu7-camera-bins/include/ubuntu24.04/* /usr/include/
+
+For Ubuntu 26.04:
+
+    cp -P ipu7-camera-bins/lib/lib* /usr/lib/
 
 > **Note:** \
 > The following instructions are for rebuilding ipu-camera-hal, which is a prerequisite to stream ASL-enabled sensors using GStreamer and icamerasrc.
@@ -222,7 +268,8 @@ For IPU75XA and IPU8, please build using the steps below. For more details, refe
     git clone https://github.com/intel/ipu7-camera-hal.git
     cd ipu7-camera-hal
     mkdir build && cd build
-    git checkout 2f8acf2d519fe9d35e6a5e0942d163a5e5f973ec
+    git fetch origin pull/108/head:pr-108
+    git checkout 34d2568d1ba6f194a4936dce4b1bc46734c295cd
     cmake -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib \

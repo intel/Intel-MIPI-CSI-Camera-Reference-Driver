@@ -53,33 +53,21 @@ The script can be used for MIPI and GMSL sensors. There are default streams for 
 
 </details>
 
-<details>
-<summary> Supported MIPI setup </summary>
-
-TODO: Might need userspace-mipi.md
-
-| Device | Supported Models |
-| ---    | --- |
-| 2D YUV sensor | ISX031 |
-| 2D RAW sensor | OV13B10 |
-
-</details>
-
 <p align="right">(<a href="#how-to-use-mc-setupsh"> How to use mc-setup.sh</a>)</p>
 
 ### new libcamhal configuration files
 
-> 2D YUV sensors (e.g. ISX031 GMSL) : acpi.xml or acpi.json
+> 2D YUV GMSL sensors (e.g. ISX031 GMSL) : acpi.xml or acpi.json
 
 A new libcamhal configuration file called **acpi.xml or acpi.json** is created. It is designed to be sensor agnostic so it can be reused for different 2D YUV sensors, provided that mc-setup is maintained properly and extended when new hardware or configuration needs arise.
 
-> 2D RAW sensors (e.g. AR0234 GMSL) : [ar0234.xml](../../config/ar0234/ipu6epmtl/sensors/ar0234.xml)
+> 2D RAW GMSL sensors (e.g. AR0234 GMSL) : [ar0234.xml](../../config/ar0234/ipu6epmtl/sensors/ar0234.xml)
 
 For 2D RAW sensor that requires 3A and PSYS support, it will require dedicated Graph Setting and Tuning Files, hence a dedicated libcamhal config file is needed instead of sharing acpi.xml or acpi.json with YUV sensors.
 
-> 3D YUV sensors (e.g. D457 GMSL) : d4xx.xml or d4xx.json
+> 3D YUV GMSL sensors (e.g. D457 GMSL) : acpi.xml or acpi.json
 
-A new libcamhal configuration file called **d4xx.xml or d4xx.json** is created. It is **NOT** sensor agnostic as 3D sensors might have different subdev and streams supported.
+D457 reuses **acpi.xml or acpi.json**. Different 3D sensors might support different streams.
 
 ## How to use mc-setup.sh
 
@@ -134,6 +122,8 @@ Examples below will use MAX96724 as example.
 
 <details>
 <summary> All default streams </summary>
+
+Without arguments, `mc-setup.sh` reads active sensor settings and configures pipelines for all discovered cameras, provided that they fit within the four-stream limit per deserializer. Example, for 4 D457 cameras on single MAX96724 deserializer, mc-setup will abort if run without argument. In this case, configure the streams using explicit arguments for each camera.
 
 ### Command
 
@@ -682,6 +672,11 @@ v4l2src does not support DMABuf which might hit some performance issue.
 >**Pro:** \
 icamerasrc supports DMABuf which offers better performance.
 
+Prerequisites:
+
+1. Follow the [Intel IPU Camera Software Stack setup](../../README.md#intel-ipu-camera-software-stack) for your platform, including `icamerasrc`. Make sure the [libcamhal configuration file for your sensor](#new-libcamhal-configuration-files) is installed.
+2. Configure the stream using [`mc-setup.sh`](#how-to-use-mc-setupsh).
+
 Export environment variables below
 
     unset XDG_RUNTIME_DIR
@@ -708,21 +703,21 @@ MMAP Command
 
     gst-launch-1.0 icamerasrc num-buffers=-1 num-vc=1 scene-mode=normal device-name=acpi-{X} printfps=true io-mode=mmap ! 'video/x-raw,format={FORMAT},width={WIDTH},height={HEIGHT}' ! glimagesink sync=false
 
-
-
 <details>
 <summary> device-name </summary>
 
 |Link| device-name |
 |:---:|:---: |
-|0/A| acpi-1 |
-|1/B| acpi-2 |
-|2/C| acpi-3 |
-|3/D| acpi-4 |
-|4/E| acpi-5 |
-|5/F| acpi-6 |
-|6/G| acpi-7 |
-|7/H| acpi-8 |
+|DES0 0/A| acpi-1 |
+|DES0 1/B| acpi-2 |
+|DES0 2/C| acpi-3 |
+|DES0 3/D| acpi-4 |
+|DES1 0/E| acpi-5 |
+|DES1 1/F| acpi-6 |
+|DES1 2/G| acpi-7 |
+|DES1 3/H| acpi-8 |
+
+> **Note:** Link E, F, G, and H apply only to the MAX96724 deserializer. Do not use `acpi-3`, `acpi-4`, `acpi-7` and `acpi-8` when using 4 cameras across 2 MAX9296 deserializers.
 
 </details>
 
@@ -739,8 +734,9 @@ MMAP Command
 <details>
 <summary> num-vc </summary>
 
-num-vc property is used to start the stream concurrently.
-For multi-streaming case, it is possible to set num-vc=1 and start the stream one by one.
+The `num-vc` property is used to start multiple streams concurrently.
+To start X streams in one `gst-launch-1.0` process, add one `icamerasrc` per stream with a distinct `device-name` and set `num-vc=X` on every source.
+To start X streams individually in different `gst-launch-1.0` instances, set `num-vc=1` per stream.
 
 |use case| num-vc |
 |:---:|:---: |
@@ -758,9 +754,13 @@ For multi-streaming case, it is possible to set num-vc=1 and start the stream on
 <details>
 <summary> configuration </summary>
 
-| Format | Resolution |
-| :---: |:---: |
-| UYVY8_1X16 | 1280x720, 1920x1080, 1920x1536 |
+Refer to the list below for supported configurations:
+
+  - [ISX031 GMSL Supported Configurations](../isx031/userspace-gmsl.md#supported-configurations)
+
+| format     | drm-format or format caps |
+|---         |---|
+| UYVY8_1X16 | UYVY |
 
 </details>
 
