@@ -26,7 +26,9 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_IPU", 0x20260807)
     External (_SB.GPI0, DeviceObj)          // GPIO controller COM0 for CAM0 RESET
     External (_SB.GPI3, DeviceObj)          // GPIO controller COM3 for CAM1 RESET
 
-    Include ("_ipu.asl")
+    #define IPU_LANES 4
+    #include "_ipu.asl"
+    #undef IPU_LANES
 
     Scope (\_SB.PC00)
     {

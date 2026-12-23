@@ -23,15 +23,21 @@ Scope (\_SB.PC00.IPU0)
     Name (PRT0, Package()
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
-        Package () { 
+        Package () {
+            #if IPU_LANES == 2
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
+            #elif IPU_LANES == 3
+            Package () { "mipi-img-data-lanes", Package () { 1, 2, 3 } }
+            #else
             Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            #endif
         },
     })
     Name (PRT1, Package()
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
         Package () { 
-            Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
         },
     })
     Name (PRT2, Package()

@@ -75,7 +75,9 @@ DefinitionBlock ("", "SSDT", 2, "", "IMG_ROB", 0x20260916)
 {
     External (_SB.PC00, DeviceObj)
 
-    Include ("_ipu.asl")
+    #define IPU_LANES 2
+    #include "_ipu.asl"
+    #undef IPU_LANES
 
     Scope (\_SB.PC00)
     {
