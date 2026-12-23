@@ -27,42 +27,66 @@ Scope (\_SB.PC00.IPU0)
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
         Package () {
+            #if IPU_LANES == 2
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
+            #else
             Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            #endif
         },
     })
     Name (PRT1, Package()
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
         Package () {
+            #if IPU_LANES == 2
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
+            #else
             Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            #endif
         },
     })
     Name (PRT2, Package()
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
         Package () {
+            #if IPU_LANES == 2
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
+            #else
             Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            #endif
         },
     })
     Name (PRT3, Package()
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
         Package () {
+            #if IPU_LANES == 2
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
+            #else
             Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            #endif
         },
     })
     Name (PRT4, Package()
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
         Package () {
+            #if IPU_LANES == 2
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
+            #else
             Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            #endif
         },
     })
     Name (PRT5, Package()
     {
         ToUUID("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"), // Device Properties
         Package () {
+            #if IPU_LANES == 2
+            Package () { "mipi-img-data-lanes", Package () { 1, 2 } }
+            #else
             Package () { "mipi-img-data-lanes", Package () { 1, 2, 3, 4 } }
+            #endif
         },
     })
 }
